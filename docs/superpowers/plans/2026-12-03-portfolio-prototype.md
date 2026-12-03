@@ -62,6 +62,8 @@ tests/e2e/*.spec.ts              Playwright
 
 **Files:**
 - Create: Next.js-Projekt im Repo-Root (`package.json`, `next.config.ts`, `tsconfig.json`, `src/app/*`), `vitest.config.ts`, `playwright.config.ts`, `.gitignore`, `README.md`
+- Create (Regeln wie im Giftwise-Repo): `.github/CODEOWNERS` (`* @Jakobhyn`), `.github/workflows/ci.yml` (Job `ci`: npm ci → lint → test → build, Node 22, auf PR und Push nach `main`), `.github/workflows/security.yml` (Jobs `dependency-audit`: `npm audit --audit-level=high`; `codeql`: javascript-typescript, `security-and-quality`; zusätzlich montags 6 Uhr), `.github/workflows/mutation-testing.yml` (Stryker mit Vitest-Runner, inkrementell mit Cache, PR + Push + wöchentlich), `.github/workflows/changelog.yml` + `CHANGELOG.md` (Eintrag pro gemergtem PR, braucht Secret `CHANGELOG_PAT`), `stryker.config.json` (mutiert `src/content/**` und `src/sections/Workflow.tsx`, `incremental: true`). Script `test:mutation`.
+- Arbeit ab hier nur noch per Branch + PR nach `main`.
 - Test: `tests/unit/smoke.test.ts`
 
 **Interfaces:**
