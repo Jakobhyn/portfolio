@@ -33,13 +33,17 @@ function run(scene: OrbScene, seconds: number, over: Partial<FrameInput> = {}) {
 
 describe("OrbScene", () => {
   test("never shows more than 4 arcs on desktop and 2 on phones", () => {
-    expect(run(new OrbScene(2400), 20).max).toBeLessThanOrEqual(4);
-    expect(run(new OrbScene(2400), 20).max).toBeGreaterThan(0);
-    expect(run(new OrbScene(1000), 20, { mobile: true, width: 390, state: { ...ORB_STATES.hero, brightness: 1 } }).max).toBeLessThanOrEqual(2);
-  });
+    // Wenige Punkte reichen für die Bogen-Logik und halten den Test auch unter Stryker schnell.
+    const desktop = run(new OrbScene(600), 10).max;
+    expect(desktop).toBeLessThanOrEqual(4);
+    expect(desktop).toBeGreaterThan(1);
+    const phone = run(new OrbScene(600), 10, { mobile: true, width: 390, state: { ...ORB_STATES.hero, brightness: 1 } });
+    expect(phone.max).toBeLessThanOrEqual(2);
+    expect(phone.max).toBeGreaterThan(0);
+  }, 20000);
 
   test("draws no arcs with reduced motion", () => {
-    expect(run(new OrbScene(2400), 10, { reduced: true }).max).toBe(0);
+    expect(run(new OrbScene(600), 6, { reduced: true }).max).toBe(0);
   });
 
   test("draws roughly half the dots at low frame rate", () => {
