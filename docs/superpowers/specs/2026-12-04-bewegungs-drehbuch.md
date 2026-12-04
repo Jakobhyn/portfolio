@@ -9,6 +9,12 @@ sich. orbt.gg wirkt lebendig, weil **ein Objekt die ganze Seite begleitet** und 
 es anders zeigt. Das übernehmen wir als Prinzip, nicht als Kopie: eigene Kugel, eigene Farben,
 eigene Abschnitte, eigene Texte.
 
+**Stand nach der Vorschau (04.12.2026):** Die Entscheidungen aus der klickbaren Vorschau sind
+eingearbeitet: lebendigere Kugel, Graphit mit Lila als einzige Farbwelt, Werdegang vor
+„So arbeite ich“, ein eigener technischer Abschnitt für die neue Rolle. Ausprobiert und
+verworfen: Farb-Looks (bunt, nacht, hell), Icon-Kapseln im Fließtext von „Über mich“, die vier
+alternativen Leitideen (die Vorschau „Original“ mit Scroll-Begleiter hat gewonnen).
+
 ## 1. Leitidee
 
 **Die Kugel ist der rote Faden.** Sie wird beim Laden aufgebaut und bleibt danach als fixierter
@@ -57,20 +63,38 @@ Gemeinsame Werte (in `src/components/motion/tokens.ts`):
 - **Orbit-Ring** in Akzent `#A787F6` mit einem hellen Punkt, der kreist. Dazu ein zweiter,
   schwächerer Ring mit anderer Neigung, der erst ab „So arbeite ich“ erscheint.
 - Leichtes Leuchten am Ringpunkt (additive Überblendung, kein Bloom-Pass, um Leistung zu sparen).
-- Die Maus verschiebt die Kugel um höchstens 2–3 ° (nur bei Maus, nicht auf Touch).
+  Der Ringpunkt zieht einen kurzen **Kometenschweif** hinter sich her.
+
+**Was die Kugel lebendig macht** (aus der Vorschau, alles in Graphit und Lila):
+
+- **Landmassen:** Die Punkte haben eine Textur aus weichem Rauschen. „Land“-Punkte sind etwas
+  größer und heller, „Wasser“-Punkte kleiner und dunkler. Keine echte Weltkarte, nur Struktur.
+- **Lichtband:** Ein schmaler, heller Streifen läuft langsam über die Breitengrade und hebt die
+  Punkte darunter kurz an.
+- **Bögen:** Höchstens 4 gleichzeitig. Ein Bogen spannt sich zwischen zwei Land-Punkten auf der
+  Vorderseite (Kugel-Interpolation, leicht über der Oberfläche), lebt ca. 3.2 s, zeichnet sich
+  auf und blendet aus. Steht für „Verbindungen“, ohne etwas zu behaupten.
+- **Atmosphäre:** Ein weicher Lila-Schein am Rand der Kugel, innen ein sehr schwaches Glühen.
+- **Maus (nur bei Maus, nicht auf Touch):** Punkte im Umkreis von ca. 95 px um den Zeiger heben
+  sich leicht und färben sich zum Akzent. Die Kugel lässt sich **ziehen und drehen**, mit
+  Nachschwingen (Trägheit). Kippen begrenzt auf wenige Grad.
+- **Scrolltempo** gibt der Drehung einen kurzen Schub, der wieder abklingt.
 
 **Zustände je Abschnitt** (Desktop; x/y in Prozent des Bildschirms, Größe = Kugeldurchmesser
 relativ zur Bildschirmhöhe):
 
-| Abschnitt | Position | Größe | Was passiert |
-|---|---|---|---|
-| Start | rechts, x 68 %, y 50 % | 1.1 | Aufbau beim Laden (siehe 4.2), dann langsames Drehen. |
-| Laufband / Über mich | rechts unten, x 80 %, y 70 % | 0.7 | Tritt zurück, Helligkeit 50 %. |
-| So arbeite ich | Mitte, x 50 %, y 50 % | 0.9 | Hauptauftritt: der Ringpunkt ist „die Anfrage“ und läuft durch 5 Stationen auf dem Ring (siehe 4.5). |
-| Zwei Rollen | links, x 25 %, y 50 % | 0.8 | Zweiter Ring sichtbar: zwei Bahnen = zwei Rollen. |
-| Werdegang | rechts, x 75 %, y 50 % | 0.6 | Dreht sich mit dem Scrollen weiter, ein Punkt pro Station leuchtet kurz auf. |
-| Projekte | aus dem Bild nach unten, Helligkeit 20 % | 0.6 | Tritt fast ganz zurück, Bilder haben Vorrang. |
-| Kontakt | Mitte unten, halb angeschnitten, x 50 %, y 95 % | 1.6 | Großer Abschluss, „geht auf wie ein Planet am Horizont“. |
+Reihenfolge der Abschnitte: Start, Laufband, Über mich, **Werdegang**, So arbeite ich,
+**Neue Rolle**, Projekte, Kontakt, Footer.
+
+| Abschnitt | Position | Größe | Helligkeit | Was passiert |
+|---|---|---|---|---|
+| Start | rechts, x 70 %, y 50 % | 1.05 | 100 % | Aufbau beim Laden (siehe 4.2), dann langsames Drehen. |
+| Laufband / Über mich | rechts unten, x 86 %, y 74 % | 0.62 | 50 % | Tritt zurück. |
+| Werdegang | rechts, x 78 %, y 50 % | 0.62 | 75 % | Dreht sich mit dem Scrollen weiter, zweiter Ring halb sichtbar. |
+| So arbeite ich | rechts der Mitte, x 68 %, y 48 % | 0.92 | 100 % | Hauptauftritt: der Ringpunkt ist „die Anfrage“ und läuft durch 5 Stationen auf dem Ring (siehe 4.6). Rechts der Mitte, damit links Platz für Zähler und Text bleibt. |
+| Neue Rolle | Mitte, x 50 %, y 52 % | 0.9 | 38 % | Zweiter Ring voll sichtbar; die Kugel ist nur Hintergrund hinter den Fenstern. |
+| Projekte | aus dem Bild nach unten, y 130 % | 0.6 | 15 % | Tritt fast ganz zurück, Bilder haben Vorrang. |
+| Kontakt | Mitte unten, halb angeschnitten, Mittelpunkt x 50 %, y 117 % | 1.6 | 85 % | Großer Abschluss, „geht auf wie ein Planet am Horizont“, ohne den Text zu verdecken. |
 
 Übergänge zwischen Zuständen sind an die Scrollposition gekoppelt (scrub, `ease.inOut`): wer
 zurückscrollt, sieht die Kugel zurückwandern.
@@ -115,14 +139,24 @@ sofort den passenden Zustand.
 - Der Text wird **Wort für Wort heller**, gekoppelt an das Scrollen (von `#3a3b36` zu `#ECECE8`,
   scrub). Man „liest“ ihn mit dem Daumen frei.
 - Die Kontaktkarte daneben gleitet etwas langsamer mit (Parallax 0.9).
+- Bewusst ruhig gehalten. Icon-Kapseln im Text wurden ausprobiert und verworfen.
 
-### 4.5 So arbeite ich (Herzstück, fixiert)
+### 4.5 Werdegang
+
+Steht vor „So arbeite ich“: erst wer, dann wie.
+
+- Eine senkrechte 1-px-Linie füllt sich beim Scrollen in Akzent (scrub).
+- Jede Station blendet ein, sobald die Linie sie erreicht; der Punkt der Station springt von
+  Linienfarbe auf Akzent.
+- Die aktuelle Station (01.2027) hat den gleichen ruhigen Puls wie in der Statusleiste.
+
+### 4.6 So arbeite ich (Herzstück, fixiert)
 
 - Der Abschnitt wird fixiert für ca. **5 Bildschirmhöhen** Scrollweg (eine pro Station).
 - Links ein großer Zähler **01 – 05** (hier echte Reihenfolge, deshalb Nummern), darunter der
   Stationsname und 1–2 Sätze. Beim Stationswechsel rollt die Zahl nach oben weg, die neue kommt
   von unten (0.5 s), der Text blendet über Masken neu ein.
-- Die Kugel steht in der Mitte; **der Ringpunkt ist die Anfrage** und wandert über den Ring zu
+- Die Kugel steht rechts der Mitte; **der Ringpunkt ist die Anfrage** und wandert über den Ring zu
   fünf markierten Haltepunkten. Erreichte Haltepunkte leuchten in Akzent.
 - Unten eine Fortschrittslinie, die sich in Akzentfarbe füllt, mit fünf Markierungen.
 - Leichtes Einrasten auf die Stationen (`snap` auf 1/4-Schritte, kurz und sanft), damit man
@@ -130,18 +164,31 @@ sofort den passenden Zustand.
 - Station 5 „Wirkung“: die Kugel leuchtet einmal auf (Helligkeit +30 %, 0.6 s), dann löst sich
   die Fixierung.
 
-### 4.6 Zwei Rollen
+### 4.7 Neue Rolle: Product Engineer & IT Support (ab 01.2027)
 
-- Zwei Spalten gleiten von links bzw. rechts in die Mitte (je 40 px, scrub).
-- Grundsätze erscheinen Zeile für Zeile (Masken, Versatz 0.08 s, einmalig).
-- Status „Interne IT: läuft“: kleiner Akzent-Punkt, der ruhig pulsiert.
+Ersetzt den Abschnitt „Zwei Rollen“. Die neue Stelle ist vor allem Software-Entwicklung, deshalb
+ist der Abschnitt wie ein Entwickler-Arbeitsplatz gestaltet. Eigener Menüpunkt „Rolle“
+(Anker `#rolle`).
 
-### 4.7 Werdegang
-
-- Eine senkrechte 1-px-Linie füllt sich beim Scrollen in Akzent (scrub).
-- Jede Station blendet ein, sobald die Linie sie erreicht; der Punkt der Station springt von
-  Linienfarbe auf Akzent.
-- Die aktuelle Station (01.2027) hat den gleichen ruhigen Puls wie in der Statusleiste.
+- Kopf: „Ab Januar 2027“, Überschrift „Product Engineer & IT Support.“, ein Satz dazu.
+- Drei Fenster im Stil eines Editors (Fensterleiste mit drei Punkten, Reitern, Geist Mono):
+  1. **Editor `rolle.ts`** (volle Breite): die Rolle als TypeScript-Objekt (Titel, Ziel,
+     Ablauf, Stack, Vorrang, `satisfies Rolle`) mit Syntaxfarben in Graphit und Lila.
+     **Der Code tippt sich Zeile für Zeile beim Scrollen** (scrub, Maske von links in Schritten
+     wie Anschläge), ein blinkender Akzent-Cursor folgt.
+  2. **Terminal `npm test`** (links unten): danach erscheinen die vier Arbeitsgrundsätze als
+     Tests, jeder mit einem Haken, der kurz aufspringt; am Ende „Tests 4 bestanden“.
+  3. **Status · IT Support** (rechts unten): Helpdesk, Wissen, Sicherheit, Interne IT als
+     laufende Dienste. Pro Dienst füllt sich eine Leiste aus 24 Balken, dann erscheint „läuft“.
+     Oben „alle Dienste laufen“ mit ruhig pulsierendem Punkt.
+- Alles hängt an **einer** Zeitleiste über den Abschnitt (Editor → Terminal → Status). Die
+  Fenster selbst steigen einmalig leicht versetzt ein (y 40 px, 0.12 s Versatz).
+- **Keine erfundenen Zahlen:** keine Uptime-Prozente, keine Ticketzahlen. Die Balken sind
+  Gestaltung, nicht Messwerte.
+- Der Stack im Code wird vor dem Bau mit der echten Rolle abgeglichen.
+- Ohne Bewegung: Code, Tests und Status stehen vollständig da, kein Cursor.
+- Handy: Fenster untereinander, Code-Schrift 12 px, Zeilen dürfen seitlich scrollen (ohne
+  sichtbare Scrollleiste).
 
 ### 4.8 Projekte
 
@@ -170,7 +217,9 @@ sofort den passenden Zustand.
 - **Eckmarken** (kleine 1-px-Winkel) nur im Startbereich und im fixierten Abschnitt
   „So arbeite ich“, wie ein Sucher. Nirgends sonst.
 - **Scroll-Fortschritt** der ganzen Seite: 1-px-Akzentlinie am oberen Rand.
-- Keine Kursor-Effekte, kein eigener Mauszeiger, keine Kippkarten, keine Karussells.
+- **Farbwelt:** nur Graphit mit Lila `#A787F6`. Mehr Farbe wurde getestet und verworfen.
+- Nur die Kugel reagiert auf die Maus. Sonst keine Kursor-Effekte, kein eigener Mauszeiger,
+  keine Kippkarten, keine Karussells.
 
 ## 6. Ohne Bewegung, Handy, Leistung
 
@@ -180,6 +229,8 @@ sofort den passenden Zustand.
 - Kugel: ein einziges stehendes Bild im Startbereich (kein Begleiten). Kein Ringpunkt-Lauf.
 - Text sofort sichtbar. Erlaubt bleiben nur Farbwechsel bei Hover/Fokus.
 - „So arbeite ich“ als normale senkrechte Liste mit allen 5 Stationen sichtbar.
+- Neue Rolle: Code, Tests und Status komplett sichtbar, kein Tippen, kein Cursor.
+- Kugel: keine Bögen, kein Lichtband, kein Ziehen.
 
 **Ohne JavaScript**
 
@@ -190,8 +241,8 @@ sofort den passenden Zustand.
 **Handy (< 768 px)**
 
 - Natives Scrollen (kein Lenis).
-- Kugel bleibt als Begleiter, aber kleiner, mit weniger Punkten, ohne Maus-Neigung und mit
-  Deckkraft 40 % hinter Text.
+- Kugel bleibt als Begleiter, aber kleiner, mit weniger Punkten, ohne Maus-Effekte und mit
+  Deckkraft 40 % hinter Text. Höchstens 2 Bögen gleichzeitig.
 - „So arbeite ich“: keine Fixierung, Stationen als senkrechte Abfolge; die Fortschrittslinie
   läuft senkrecht mit (scrub).
 - Projekte immer untereinander, auch ab 3 Projekten.
@@ -209,9 +260,10 @@ sofort den passenden Zustand.
 ## 7. Prüfung
 
 - **Unit:** Zustandstabelle und Interpolation der Kugel (reine Funktionen, mutationsgetestet),
-  Laufband-Tempo aus Scrollgeschwindigkeit, `js-motion`-Logik.
+  Laufband-Tempo aus Scrollgeschwindigkeit, Bogen-Auswahl (nur Vorderseite), Trägheit beim
+  Ziehen, `js-motion`-Logik.
 - **E2E (Playwright):** Bildschirmfotos an festen Scrollpunkten (Start, Mitte „So arbeite ich“,
-  Kontakt) auf 1440 und 390 px; mit `reducedMotion: "reduce"` ist jeder Abschnittstext sichtbar;
+  Ende „Neue Rolle“, Kontakt) auf 1440 und 390 px; mit `reducedMotion: "reduce"` ist jeder Abschnittstext sichtbar;
   mit deaktiviertem JavaScript ist jeder Abschnittstext sichtbar; keine Konsolenfehler.
 - **Leistung:** Playwright-Trace beim Durchscrollen, Prüfung auf lange Frames.
 
@@ -219,8 +271,9 @@ sofort den passenden Zustand.
 
 - **Neues Issue „Bewegungs-Grundlage“** (vor #4): Lenis + GSAP-Anbindung, `tokens.ts`,
   `js-motion`, Begleiter-Kugel mit Zustandstabelle (fixierter Canvas), Scroll-Fortschritt.
-- **#4 Startbereich** (PR #11 wird umgebaut statt gemergt): Seitenaufbau 4.2, Navigation 4.1.
-- **#5 Abschnitte & Bewegung:** Laufband, Über mich, Zwei Rollen, Werdegang, Projekte, Kontakt,
-  Footer nach 4.3–4.10; Motion entfällt.
-- **#6 Arbeitsweise:** nach 4.5, mit Ringpunkt als Anfrage.
+- **#4 Startbereich** (PR #11 wird umgebaut statt gemergt): Seitenaufbau 4.2, Navigation 4.1
+  (mit Menüpunkt „Rolle“).
+- **#5 Abschnitte & Bewegung:** Laufband, Über mich, Werdegang, Neue Rolle, Projekte, Kontakt,
+  Footer nach 4.3–4.5 und 4.7–4.10, in der neuen Reihenfolge; Motion entfällt.
+- **#6 Arbeitsweise:** nach 4.6, mit Ringpunkt als Anfrage.
 - **#7 Feinschliff:** Prüfungen aus Abschnitt 7 und Leistungsbudget.
