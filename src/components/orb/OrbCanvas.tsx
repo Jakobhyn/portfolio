@@ -2,175 +2,393 @@
 
 import { useEffect, useRef } from "react";
 import {
+  BufferAttribute,
   BufferGeometry,
-  Color,
-  Group,
-  Line,
-  LineBasicMaterial,
+  LineSegments,
   Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
+  NormalBlending,
+  OrthographicCamera,
+  PlaneGeometry,
+  Points,
   Scene,
-  SphereGeometry,
-  Vector3,
+  ShaderMaterial,
   WebGLRenderer,
 } from "three";
-import { useReducedMotion } from "../motion/useReducedMotion";
+import { SPIN_FRICTION, stepInertia } from "./inertia";
+import { createLayers, OrbScene, type DotLayer, type Layers, type LineLayer } from "./scene";
+import { buildKeys, ORB_STATES, stateAt, type OrbKey, type OrbState } from "./states";
 
-const GRID = new Color("#3a3b36");
-const ACCENT = new Color("#a787f6");
-const DOT = new Color("#ecece8");
+/**
+ * Die Begleiter-Kugel als ein einziger WebGL-Canvas. Die Szene rechnet jedes Bild
+ * in Pixeln (siehe scene.ts), hier wird nur hochgeladen und gezeichnet.
+ * Bei reduzierter Bewegung entsteht ein einziges stehendes Bild.
+ */
 
-/** Kreis mit Radius r in der XY-Ebene als Punktliste. */
-function circle(r: number, segments = 160): Vector3[] {
-  return Array.from({ length: segments + 1 }, (_, i) => {
-    const a = (i / segments) * Math.PI * 2;
-    return new Vector3(Math.cos(a) * r, Math.sin(a) * r, 0);
+const DOT_VERT = /* glsl */ `
+  attribute vec4 color;
+  attribute float size;
+  attribute float shape;
+  uniform float uDpr;
+  varying vec4 vColor;
+  varying float vShape;
+  varying float vSize;
+  void main() {
+    vColor = color;
+    vShape = shape;
+    vSize = size * uDpr;
+    gl_PointSize = vSize;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const DOT_FRAG = /* glsl */ `
+  varying vec4 vColor;
+  varying float vShape;
+  varying float vSize;
+  void main() {
+    vec2 c = gl_PointCoord * 2.0 - 1.0;
+    float r = length(c);
+    float a = vColor.a;
+    if (vShape > 2.5) {
+      float w = 2.0 / max(vSize, 1.0);
+      a *= 1.0 - smoothstep(0.0, w * 1.5, abs(r - (1.0 - w)));
+    } else if (vShape > 1.5) {
+      a *= clamp(1.0 - r, 0.0, 1.0);
+    } else if (vShape > 0.5) {
+      a *= 1.0 - smoothstep(1.0 - 2.0 / max(vSize, 1.0), 1.0, r);
+    }
+    if (a <= 0.002) discard;
+    gl_FragColor = vec4(vColor.rgb, a);
+  }
+`;
+const LINE_VERT = /* glsl */ `
+  attribute vec4 color;
+  varying vec4 vColor;
+  void main() {
+    vColor = color;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const LINE_FRAG = /* glsl */ `
+  varying vec4 vColor;
+  void main() { gl_FragColor = vColor; }
+`;
+// Weicher Lila-Schein am Kugelrand (0 bei 0.9 R, Spitze knapp hinter dem Rand, 0 bei 1.32 R).
+const ATM_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const ATM_FRAG = /* glsl */ `
+  uniform float uAlpha;
+  varying vec2 vUv;
+  void main() {
+    float r = length(vUv * 2.0 - 1.0) * 1.4;
+    float peak = 0.9 + 0.18 * 0.42;
+    float a = r < 0.9 ? 0.0 : r < peak ? (r - 0.9) / (peak - 0.9) : clamp((1.32 - r) / (1.32 - peak), 0.0, 1.0);
+    gl_FragColor = vec4(0.655, 0.529, 0.965, a * uAlpha);
+  }
+`;
+
+function material(vertexShader: string, fragmentShader: string, uniforms: Record<string, { value: unknown }> = {}) {
+  return new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: NormalBlending,
   });
 }
 
-function lineFrom(points: Vector3[], material: LineBasicMaterial) {
-  return new Line(new BufferGeometry().setFromPoints(points), material);
+function dotGeometry(layer: DotLayer) {
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(layer.pos, 3));
+  g.setAttribute("color", new BufferAttribute(layer.color, 4));
+  g.setAttribute("size", new BufferAttribute(layer.size, 1));
+  g.setAttribute("shape", new BufferAttribute(layer.shape, 1));
+  return g;
 }
 
-/** Bildausschnitt wie OrbFallback: Kugelradius = 380/1150 der Breite. */
-const RADIUS_SHARE = 380 / 1150;
-const FOV = 30;
-const RING_RADIUS = 520 / 380;
-const RING_TILT_X = Math.asin(150 / 520); // ergibt die Ellipse 520×150 aus Entwurf D
-// SVG rotate(-18) dreht gegen den Uhrzeigersinn; in three.js (y nach oben) ist das +18°.
-const RING_TILT_Z = (18 * Math.PI) / 180;
+function lineGeometry(layer: LineLayer) {
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(layer.pos, 3));
+  g.setAttribute("color", new BufferAttribute(layer.color, 4));
+  return g;
+}
 
-/** Linien-Kugel mit Orbit-Ring (three.js). Dreht sich langsam, Scrollen dreht leicht mit. */
-export function OrbCanvas({ onReady }: { onReady?: () => void }) {
-  const host = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  const onReadyRef = useRef(onReady);
+function upload(g: BufferGeometry, count: number) {
+  for (const name of Object.keys(g.attributes)) {
+    const attr = g.attributes[name] as BufferAttribute;
+    attr.clearUpdateRanges();
+    attr.addUpdateRange(0, count * attr.itemSize);
+    attr.needsUpdate = true;
+  }
+  g.setDrawRange(0, count);
+}
+
+export function OrbCanvas({ onReady, reduced }: { onReady?: () => void; reduced: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const readyRef = useRef(onReady);
 
   useEffect(() => {
-    onReadyRef.current = onReady;
+    readyRef.current = onReady;
   }, [onReady]);
 
   useEffect(() => {
-    const el = host.current;
-    if (!el) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    let renderer: WebGLRenderer;
-    try {
-      renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-    } catch {
-      return; // WebGL doch nicht verfügbar: das SVG bleibt sichtbar.
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
     renderer.setClearColor(0x000000, 0);
-    el.appendChild(renderer.domElement);
-    renderer.domElement.style.display = "block";
+    const camera = new OrthographicCamera(0, 1, 0, 1, -10, 10);
+    const three = new Scene();
 
-    const scene = new Scene();
-    const camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
-    // Abstand so, dass der Kugelradius RADIUS_SHARE der Breite einnimmt.
-    camera.position.z = 1 / (2 * RADIUS_SHARE * Math.tan((FOV / 2) * (Math.PI / 180)));
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    let W = 0;
+    let H = 0;
+    let mobile = window.innerWidth < 768;
+    let orb = new OrbScene(mobile ? 1000 : 2400);
+    let layers: Layers = createLayers(orb.sphere.n);
 
-    const gridMat = new LineBasicMaterial({ color: GRID, transparent: true, opacity: 0.95 });
-    const globe = new Group();
-    // Längenkreise: ein Großkreis, um die Y-Achse gedreht.
-    for (let i = 0; i < 8; i++) {
-      const meridian = lineFrom(circle(1), gridMat);
-      meridian.rotation.y = (i / 8) * Math.PI;
-      globe.add(meridian);
-    }
-    // Breitenkreise.
-    for (const lat of [-60, -30, 0, 30, 60]) {
-      const phi = (lat * Math.PI) / 180;
-      const ring = lineFrom(circle(Math.cos(phi)), gridMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = Math.sin(phi);
-      globe.add(ring);
-    }
-    globe.rotation.x = 0.18;
-    scene.add(globe);
+    const dotUniforms = { uDpr: { value: 1 } };
+    const atmMat = material(ATM_VERT, ATM_FRAG, { uAlpha: { value: 0 } });
+    const atm = new Mesh(new PlaneGeometry(1, 1), atmMat);
+    const lineMat = material(LINE_VERT, LINE_FRAG);
+    const dotMat = material(DOT_VERT, DOT_FRAG, dotUniforms);
+    let objects: { back: LineSegments; dots: Points; front: LineSegments; fx: Points };
 
-    // Ring: Kreis in der XY-Ebene, um X gekippt (wirkt dann flach elliptisch),
-    // danach als Ganzes um Z geneigt.
-    const orbit = new Group();
-    orbit.add(lineFrom(circle(RING_RADIUS, 240), new LineBasicMaterial({ color: ACCENT })));
-    const dot = new Mesh(new SphereGeometry(0.018, 16, 16), new MeshBasicMaterial({ color: DOT }));
-    orbit.add(dot);
-    orbit.rotation.x = Math.PI / 2 - RING_TILT_X;
-    const ringHolder = new Group();
-    ringHolder.add(orbit);
-    ringHolder.rotation.z = RING_TILT_Z;
-    scene.add(ringHolder);
+    const buildObjects = () => {
+      if (objects) {
+        for (const o of Object.values(objects)) {
+          three.remove(o);
+          o.geometry.dispose();
+        }
+      }
+      objects = {
+        back: new LineSegments(lineGeometry(layers.back), lineMat),
+        dots: new Points(dotGeometry(layers.dots), dotMat),
+        front: new LineSegments(lineGeometry(layers.front), lineMat),
+        fx: new Points(dotGeometry(layers.fx), dotMat),
+      };
+      [atm, objects.back, objects.dots, objects.front, objects.fx].forEach((o, i) => {
+        o.renderOrder = i;
+        o.frustumCulled = false;
+        three.add(o);
+      });
+    };
+    buildObjects();
+
+    // Zustand aus der Scrollposition: Haltepunkte aus allen [data-orb]-Abschnitten.
+    let keys = buildKeys([], 1);
+    const computeKeys = () => {
+      const sections = [...document.querySelectorAll<HTMLElement>("[data-orb]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY, key: el.dataset.orb as OrbKey };
+      });
+      keys = buildKeys(
+        sections.filter((s) => s.key in ORB_STATES),
+        H,
+      );
+    };
 
     const resize = () => {
-      const { clientWidth: w, clientHeight: h } = el;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      renderer.domElement.style.width = `${w}px`;
-      renderer.domElement.style.height = `${h}px`;
-      camera.aspect = w / h;
+      W = window.innerWidth;
+      H = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, W < 768 ? 1.5 : 2);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+      dotUniforms.uDpr.value = dpr;
+      camera.right = W;
+      camera.bottom = H;
       camera.updateProjectionMatrix();
-      // Ohne Dauer-Animation das Bild nach einer Größenänderung neu zeichnen.
-      if (reduced) renderer.render(scene, camera);
+      const m = W < 768;
+      if (m !== mobile) {
+        mobile = m;
+        orb = new OrbScene(mobile ? 1000 : 2400);
+        layers = createLayers(orb.sphere.n);
+        buildObjects();
+      }
+      computeKeys();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(el);
 
-    let visible = true;
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    io.observe(el);
+    // Maus: Punkte heben sich, Kugel lässt sich ziehen (nur feiner Zeiger, nicht bei reduzierter Bewegung).
+    const interactive = finePointer && !reduced;
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    let pointer: { x: number; y: number } | null = null;
+    let geo = { cx: -1e4, cy: -1e4, R: 0 };
+    let drag: { x: number; y: number; tilt: number } | null = null;
+    let dragTilt = 0;
+    let spin = 0;
+    let spinV = 0;
+    const overGlobe = (e: PointerEvent) =>
+      Math.hypot(e.clientX - geo.cx, e.clientY - geo.cy) < geo.R * 1.05 &&
+      !(e.target instanceof Element && e.target.closest("a,button,input,textarea,select,[role=button]"));
+    const setCursor = (c: string) => {
+      document.body.style.cursor = c;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      mouse.tx = e.clientX / W - 0.5;
+      mouse.ty = e.clientY / H - 0.5;
+      pointer = { x: e.clientX, y: e.clientY };
+      const over = overGlobe(e);
+      if (drag) {
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        spin += dx * 0.006;
+        spinV = dx * 0.006;
+        drag.tilt = Math.max(-0.5, Math.min(0.5, drag.tilt + dy * 0.004));
+      }
+      setCursor(drag ? "grabbing" : over ? "grab" : "");
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button === 0 && overGlobe(e)) {
+        drag = { x: e.clientX, y: e.clientY, tilt: dragTilt };
+        setCursor("grabbing");
+        e.preventDefault();
+      }
+    };
+    const onUp = () => {
+      if (!drag) return;
+      dragTilt = drag.tilt;
+      drag = null;
+      setCursor("");
+    };
+    const onLeave = () => {
+      pointer = null;
+    };
+    if (interactive) {
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointerup", onUp);
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
 
-    let frame = 0;
-    let first = true;
-    const start = performance.now();
-    const draw = (now: number) => {
-      const t = (now - start) / 1000;
-      const scroll = window.scrollY;
-      globe.rotation.y = (reduced ? 0 : t * 0.08) + scroll * 0.0012;
-      const angle = (reduced ? 0.6 : t * 0.35) + scroll * 0.002;
-      dot.position.set(Math.cos(angle) * RING_RADIUS, Math.sin(angle) * RING_RADIUS, 0);
-      renderer.render(scene, camera);
-      if (first) {
-        first = false;
-        onReadyRef.current?.();
+    const cur: OrbState = { ...ORB_STATES.hero };
+    let lastScroll = window.scrollY;
+    let last = 0;
+    let fpsTime = 0;
+    let fpsFrames = 0;
+    let raf = 0;
+    let readySent = false;
+
+    const render = (t: number, dt: number) => {
+      const target = stateAt(keys, window.scrollY);
+      if (reduced) Object.assign(cur, ORB_STATES.hero);
+      else {
+        const k = 1 - Math.pow(0.0001, dt);
+        for (const f of Object.keys(cur) as (keyof OrbState)[]) cur[f] += (target[f] - cur[f]) * k;
+        mouse.x += (mouse.tx - mouse.x) * 0.05;
+        mouse.y += (mouse.ty - mouse.y) * 0.05;
+        const dy = window.scrollY - lastScroll;
+        lastScroll = window.scrollY;
+        if (!drag) {
+          spinV = stepInertia(spinV, dt, SPIN_FRICTION);
+          spin += spinV * dt * 60;
+        }
+        spin += dt * 0.09 + dy * 0.0011;
+      }
+      const yaw = reduced ? 0.6 : spin + mouse.x * 0.3;
+      const tilt = reduced ? 0.28 : 0.28 + mouse.y * 0.2 + (drag ? drag.tilt : dragTilt);
+      const res = orb.draw(
+        {
+          width: W,
+          height: H,
+          mobile,
+          reduced,
+          t,
+          dt,
+          state: cur,
+          yaw,
+          tilt,
+          intro: 1,
+          ring: 1,
+          flash: 0,
+          pointer: interactive ? pointer : null,
+        },
+        layers,
+      );
+      if (res) {
+        geo = { cx: res.cx, cy: res.cy, R: res.radius };
+        const size = res.radius * 2.8;
+        atm.position.set(res.cx, res.cy, 0);
+        atm.scale.set(size, size, 1);
+        atmMat.uniforms.uAlpha.value = res.atmosphere;
+      } else {
+        geo = { cx: -1e4, cy: -1e4, R: 0 };
+        atmMat.uniforms.uAlpha.value = 0;
+      }
+      upload(objects.back.geometry, layers.back.count);
+      upload(objects.dots.geometry, layers.dots.count);
+      upload(objects.front.geometry, layers.front.count);
+      upload(objects.fx.geometry, layers.fx.count);
+      renderer.render(three, camera);
+      if (!readySent) {
+        readySent = true;
+        readyRef.current?.();
       }
     };
 
-    if (reduced) {
-      // Kein Dauer-Animieren: nur bei Größenänderung bzw. Scrollen neu zeichnen.
-      const redraw = () => draw(start);
-      redraw();
-      window.addEventListener("scroll", redraw, { passive: true });
-      return () => {
-        window.removeEventListener("scroll", redraw);
-        cleanup();
-      };
-    }
-
-    const loop = (now: number) => {
-      if (visible) draw(now);
-      frame = requestAnimationFrame(loop);
+    const frame = (ms: number) => {
+      const t = ms / 1000;
+      const dt = last ? Math.min(0.05, t - last) : 1 / 60;
+      last = t;
+      // Fällt die Bildrate 2 s lang unter 40 fps, wird nur jeder zweite Punkt gezeichnet.
+      fpsTime += dt;
+      fpsFrames++;
+      if (fpsTime >= 2) {
+        if (fpsFrames / fpsTime < 40) orb.half = true;
+        fpsTime = 0;
+        fpsFrames = 0;
+      }
+      render(t, dt);
+      raf = requestAnimationFrame(frame);
     };
-    frame = requestAnimationFrame(loop);
 
-    function cleanup() {
-      cancelAnimationFrame(frame);
+    const start = () => {
+      if (reduced || raf) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+    const onResize = () => {
+      resize();
+      if (reduced) render(0, 0);
+    };
+
+    resize();
+    const ro = new ResizeObserver(() => computeKeys());
+    ro.observe(document.body);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibility);
+    if (reduced) render(0, 0);
+    else start();
+
+    return () => {
+      stop();
       ro.disconnect();
-      io.disconnect();
-      scene.traverse((obj) => {
-        if (obj instanceof Line || obj instanceof Mesh) {
-          obj.geometry.dispose();
-          (obj.material as LineBasicMaterial | MeshBasicMaterial).dispose();
-        }
-      });
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      setCursor("");
+      for (const o of Object.values(objects)) o.geometry.dispose();
+      atm.geometry.dispose();
+      [atmMat, lineMat, dotMat].forEach((m) => m.dispose());
       renderer.dispose();
-      renderer.domElement.remove();
-    }
-    return cleanup;
+    };
   }, [reduced]);
 
-  return <div ref={host} className="h-full w-full" />;
+  return <canvas ref={canvasRef} className="block h-full w-full" />;
 }

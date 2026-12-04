@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MotionFlag } from "../../components/MotionFlag";
 import { SITE_URL } from "../../lib/site";
 import { fontClasses } from "../fonts";
 import "../globals.css";
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 
 export default function DeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className={fontClasses}>
+    <html lang="de" className={fontClasses} suppressHydrationWarning>
+      <head>
+        <MotionFlag />
+      </head>
       <body className="min-h-dvh">{children}</body>
     </html>
   );
