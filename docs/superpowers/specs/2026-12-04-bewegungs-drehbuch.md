@@ -15,6 +15,12 @@ eingearbeitet: lebendigere Kugel, Graphit mit Lila als einzige Farbwelt, Werdega
 verworfen: Farb-Looks (bunt, nacht, hell), Icon-Kapseln im Fließtext von „Über mich“, die vier
 alternativen Leitideen (die Vorschau „Original“ mit Scroll-Begleiter hat gewonnen).
 
+**Zeitliche Perspektive:** Die Seite geht erst online, wenn die neue Stelle begonnen hat. Alle
+Texte sind daher so geschrieben, als liefe sie schon: Product Engineer & IT Support ist die
+**aktuelle** Rolle (seit 01.2027), der Werkstudenten-Job (WordPress & Webentwicklung,
+04.2026 – 12.2026) ist **Vergangenheit**. Das gilt für Statusleiste, Über mich, Werdegang und
+den Rollen-Abschnitt.
+
 ## 1. Leitidee
 
 **Die Kugel ist der rote Faden.** Sie wird beim Laden aufgebaut und bleibt danach als fixierter
@@ -118,7 +124,7 @@ zurückscrollt, sieht die Kugel zurückwandern.
 | 0.6–1.4 s | Ring zeichnet sich von 0 auf 100 % (Linienlänge), dann startet der Ringpunkt. |
 | 0.5–1.3 s | Überschrift Zeile 1, dann Zeile 2: Wörter steigen aus einer Maske (y 100 % → 0), Versatz 0.04 s. Der Akzentpunkt „fällt“ zuletzt mit kleinem Nachfedern ein. |
 | 1.1–1.7 s | Ortszeile, Satz und Buttons blenden ein (Deckkraft + y 12 px). |
-| 1.4–2.2 s | Statusleiste: die 1-px-Linie zeichnet sich von links nach rechts, dann die drei Einträge nacheinander. Der Akzentpunkt „Ab 01.2027“ pulsiert danach ruhig (alle 2.4 s). |
+| 1.4–2.2 s | Statusleiste: die 1-px-Linie zeichnet sich von links nach rechts, dann die drei Einträge nacheinander (Seit 01.2027 · Davor · Studium). Der Akzentpunkt „Seit 01.2027“ pulsiert danach ruhig (alle 2.4 s). |
 | ab 2.2 s | Unten ein kleiner Scroll-Hinweis: eine 1-px-Linie, durch die ein Punkt nach unten läuft (Schleife). Verschwindet beim ersten Scrollen. |
 
 Beim Wegscrollen aus dem Start (scrub): die Überschrift läuft leicht schneller nach oben als
@@ -164,13 +170,13 @@ Steht vor „So arbeite ich“: erst wer, dann wie.
 - Station 5 „Wirkung“: die Kugel leuchtet einmal auf (Helligkeit +30 %, 0.6 s), dann löst sich
   die Fixierung.
 
-### 4.7 Neue Rolle: Product Engineer & IT Support (ab 01.2027)
+### 4.7 Aktuelle Rolle: Product Engineer & IT Support (seit 01.2027)
 
 Ersetzt den Abschnitt „Zwei Rollen“. Die neue Stelle ist vor allem Software-Entwicklung, deshalb
 ist der Abschnitt wie ein Entwickler-Arbeitsplatz gestaltet. Eigener Menüpunkt „Rolle“
 (Anker `#rolle`).
 
-- Kopf: „Ab Januar 2027“, Überschrift „Product Engineer & IT Support.“, ein Satz dazu.
+- Kopf: „Seit Januar 2027 · Designery Health“, Überschrift „Product Engineer & IT Support.“, ein Satz dazu.
 - Drei Fenster im Stil eines Editors (Fensterleiste mit drei Punkten, Reitern, Geist Mono):
   1. **Editor `rolle.ts`** (volle Breite): die Rolle als TypeScript-Objekt (Titel, Ziel,
      Ablauf, Stack, Vorrang, `satisfies Rolle`) mit Syntaxfarben in Graphit und Lila.
