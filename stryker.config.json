@@ -2,11 +2,26 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "packageManager": "npm",
   "testRunner": "vitest",
-  "vitest": { "related": false },
-  "reporters": ["html", "clear-text", "progress"],
-  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "vitest": {
+    "related": false
+  },
+  "reporters": [
+    "html",
+    "clear-text",
+    "progress"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
   "coverageAnalysis": "perTest",
-  "mutate": ["src/content/**/*.ts", "src/sections/Workflow.tsx"],
+  "mutate": [
+    "src/content/**/*.ts",
+    "src/sections/Workflow.tsx",
+    "src/components/orb/states.ts",
+    "src/components/orb/geometry.ts",
+    "src/components/orb/arcs.ts",
+    "src/components/orb/inertia.ts"
+  ],
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json"
 }
