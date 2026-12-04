@@ -25,26 +25,30 @@ export const content: ContentSource = {
     line1: { de: "Ich baue Wirkung.", en: "I build impact." },
     line2: { de: "Nicht nur Wünsche.", en: "Not just wishes." },
     lead: {
-      de: "Ich frage zuerst, was danach anders sein soll – und baue dann genau das: schnell, sorgfältig und zuverlässig im Betrieb.",
-      en: "I start by asking what should be different afterwards – then I build exactly that: fast, carefully, and reliable in day-to-day use.",
+      de: "Ich finde heraus, was nach einem Projekt anders sein soll, lasse die erste Version schnell entstehen und arbeite sie aus, bis Menschen sie gern benutzen.",
+      en: "I find out what should be different after a project, get a first version built quickly, and refine it until people enjoy using it.",
     },
   },
 
   statusStrip: [
     {
-      label: { de: "Jetzt", en: "Now" },
+      label: { de: "Seit 01.2027", en: "Since 01.2027" },
       text: {
-        de: "Werkstudent WordPress & Webentwicklung bei Designery Health",
-        en: "Working student, WordPress & web development at Designery Health",
+        de: "Product Engineer & IT Support bei Designery Health",
+        en: "Product Engineer & IT Support at Designery Health",
+      },
+      current: true,
+    },
+    {
+      label: { de: "Davor", en: "Before" },
+      text: {
+        de: "Werkstudent WordPress & Webentwicklung",
+        en: "Working student, WordPress & web development",
       },
     },
     {
-      label: { de: "Bald", en: "Soon" },
-      text: { de: "Abschluss Informatik an der IU", en: "Graduating in computer science at IU" },
-    },
-    {
-      label: { de: "Ab 01.2027", en: "From 01.2027" },
-      text: { de: "Product Engineer & IT Support", en: "Product Engineer & IT Support" },
+      label: { de: "Studium", en: "Studies" },
+      text: { de: "Informatik an der IU", en: "Computer science at IU" },
     },
   ],
 

@@ -52,7 +52,8 @@ export interface Profile {
 export interface ContentSource {
   profile: Profile;
   headline: { line1: L10n; line2: L10n; lead: L10n };
-  statusStrip: { label: L10n; text: L10n }[];
+  /** Statusleiste im Startbereich; `current` markiert die laufende Station. */
+  statusStrip: { label: L10n; text: L10n; current?: boolean }[];
   skills: string[];
   about: L10n[];
   workflow: WorkflowStep[];
@@ -93,7 +94,7 @@ export interface ResolvedRole {
 export interface Content {
   profile: ResolvedProfile;
   headline: { line1: string; line2: string; lead: string };
-  statusStrip: { label: string; text: string }[];
+  statusStrip: { label: string; text: string; current?: boolean }[];
   skills: string[];
   about: string[];
   workflow: ResolvedWorkflowStep[];

@@ -4,6 +4,7 @@ import type { Locale } from "./types";
 export const sectionIds = {
   timeline: "werdegang",
   workflow: "arbeitsweise",
+  role: "rolle",
   skills: "koennen",
   projects: "projekte",
   contact: "kontakt",
@@ -24,6 +25,7 @@ interface UiText {
   privacy: string;
   backHome: string;
   footerNote: string;
+  hero: { eyebrow: string; primary: string; secondary: string; statusLabel: string; scroll: string };
   legal: {
     imprint: { title: string; address: string; body: string };
     privacy: { title: string; body: string };
@@ -36,6 +38,7 @@ export const ui: Record<Locale, UiText> = {
     nav: {
       timeline: "Werdegang",
       workflow: "Arbeitsweise",
+      role: "Rolle",
       skills: "Können",
       projects: "Projekte",
       contact: "Kontakt",
@@ -49,6 +52,13 @@ export const ui: Record<Locale, UiText> = {
     privacy: "Datenschutz",
     backHome: "Zur Startseite",
     footerNote: "Gebaut mit Next.js, gehostet auf Vercel.",
+    hero: {
+      eyebrow: "Informatik · Product Engineering & IT",
+      primary: "Werdegang ansehen",
+      secondary: "So arbeite ich",
+      statusLabel: "Aktueller Stand",
+      scroll: "Scrollen",
+    },
     legal: {
       imprint: {
         title: "Impressum",
@@ -66,6 +76,7 @@ export const ui: Record<Locale, UiText> = {
     nav: {
       timeline: "Journey",
       workflow: "Approach",
+      role: "Role",
       skills: "Skills",
       projects: "Projects",
       contact: "Contact",
@@ -79,6 +90,13 @@ export const ui: Record<Locale, UiText> = {
     privacy: "Privacy",
     backHome: "Back to home",
     footerNote: "Built with Next.js, hosted on Vercel.",
+    hero: {
+      eyebrow: "Computer science · Product Engineering & IT",
+      primary: "View my journey",
+      secondary: "How I work",
+      statusLabel: "Status",
+      scroll: "Scroll",
+    },
     legal: {
       imprint: {
         title: "Imprint",
