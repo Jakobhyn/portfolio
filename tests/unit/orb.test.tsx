@@ -50,4 +50,22 @@ describe("Orb", () => {
     });
     expect(screen.getByTestId("orb-fallback").closest("[aria-hidden='true']")).not.toBeNull();
   });
+
+  test("stays in the start area without WebGL, even when motion is allowed", async () => {
+    mockGetContext(null);
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    document.documentElement.classList.add("js-motion");
+    try {
+      await act(async () => {
+        render(<Orb />);
+      });
+      const cls = screen.getByTestId("orb").className;
+      expect(cls).toContain("absolute");
+      expect(cls).not.toContain("fixed");
+    } finally {
+      document.documentElement.classList.remove("js-motion");
+      // @ts-expect-error jsdom hat von sich aus kein matchMedia
+      delete window.matchMedia;
+    }
+  });
 });

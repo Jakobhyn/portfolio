@@ -41,9 +41,10 @@ export function Orb() {
   }, []);
 
   useEffect(() => {
+    // Nur die 3D-Kugel begleitet; das SVG bleibt immer im Startbereich.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCompanion(!reduced && motionAllowed());
-  }, [reduced]);
+    setCompanion(webgl && !reduced && motionAllowed());
+  }, [webgl, reduced]);
 
   return (
     <div
