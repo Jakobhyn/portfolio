@@ -1,0 +1,88 @@
+name: Changelog
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  update-changelog:
+    # Nur bei einem echten PR-Merge ("Merge pull request #N from ..."), nicht
+    # bei jedem Push - sonst loeste der eigene Changelog-Commit eine Schleife aus.
+    # In Anfuehrungszeichen, weil " #" in YAML sonst als Kommentar zaehlt.
+    if: "startsWith(github.event.head_commit.message, 'Merge pull request #')"
+    runs-on: ubuntu-latest
+    env:
+      HAS_PAT: ${{ secrets.CHANGELOG_PAT != '' }}
+    steps:
+      # main ist per Ruleset geschuetzt (PR-Pflicht + Status-Checks). Der
+      # Standard-"github.token" darf dort nicht pushen. CHANGELOG_PAT ist ein
+      # Fine-grained PAT (Contents: Read & write) eines Kontos, das im Ruleset
+      # als Bypass eingetragen ist. Ohne das Secret wird der Job uebersprungen.
+      - name: Secret pruefen
+        if: env.HAS_PAT != 'true'
+        run: echo "::notice::CHANGELOG_PAT fehlt - Changelog wird nicht aktualisiert."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_PAT == 'true'
+        with:
+          token: ${{ secrets.CHANGELOG_PAT }}
+
+      - name: PR-Titel ermitteln
+        if: env.HAS_PAT == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          NUMBER=$(echo "$HEAD_COMMIT_MESSAGE" | grep -oE '#[0-9]+' | head -1 | tr -d '#')
+          TITLE=$(gh pr view "$NUMBER" --json title --jq .title)
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      # Titel/Nummer als Env-Variablen statt per ${{ }} ins Skript, damit
+      # Anfuehrungszeichen im PR-Titel das Skript nicht aufbrechen.
+      - name: Eintrag in CHANGELOG.md einfuegen
+        if: env.HAS_PAT == 'true'
+        env:
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          python3 - <<'PYEOF'
+          import datetime
+          import os
+          import pathlib
+
+          title = os.environ["PR_TITLE"]
+          number = os.environ["PR_NUMBER"]
+          today = datetime.date.today().isoformat()
+          entry = f"- {title} (#{number})"
+
+          path = pathlib.Path("CHANGELOG.md")
+          lines = path.read_text().splitlines()
+
+          heading_idx = next(
+              (i for i, line in enumerate(lines) if line.startswith("## ")),
+              len(lines),
+          )
+
+          if heading_idx < len(lines) and lines[heading_idx] == f"## {today}":
+              lines.insert(heading_idx + 1, entry)
+          else:
+              lines[heading_idx:heading_idx] = [f"## {today}", entry, ""]
+
+          path.write_text("\n".join(lines) + "\n")
+          PYEOF
+
+      - name: Commit und Push
+        if: env.HAS_PAT == 'true'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "chore: Changelog aktualisiert (#$PR_NUMBER) [skip ci]"
+          git push
