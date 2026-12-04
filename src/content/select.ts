@@ -9,7 +9,9 @@ export function projectLayout(count: number): "stack" | "gallery" {
 }
 
 /** Social-Links in fester Reihenfolge; leere oder fehlende Felder fallen weg. */
-export function socialLinks(profile: Profile): { label: string; href: string }[] {
+export function socialLinks(
+  profile: Pick<Profile, "linkedin" | "github" | "instagram">,
+): { label: string; href: string }[] {
   const candidates = [
     { label: "LinkedIn", href: profile.linkedin },
     { label: "GitHub", href: profile.github },
