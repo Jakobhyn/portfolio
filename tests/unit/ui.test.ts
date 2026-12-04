@@ -40,6 +40,7 @@ describe("ui texts", () => {
     expect(sectionIds).toEqual({
       timeline: "werdegang",
       workflow: "arbeitsweise",
+      role: "rolle",
       skills: "koennen",
       projects: "projekte",
       contact: "kontakt",

@@ -31,7 +31,11 @@ export function resolve(source: ContentSource, locale: Locale): Content {
       line2: t(source.headline.line2),
       lead: t(source.headline.lead),
     },
-    statusStrip: source.statusStrip.map((s) => ({ label: t(s.label), text: t(s.text) })),
+    statusStrip: source.statusStrip.map((s) => ({
+      label: t(s.label),
+      text: t(s.text),
+      ...(s.current ? { current: true } : {}),
+    })),
     skills: [...source.skills],
     about: source.about.map(t),
     workflow: source.workflow.map((s) => ({ key: s.key, label: t(s.label), text: t(s.text) })),

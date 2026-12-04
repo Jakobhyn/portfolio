@@ -32,19 +32,23 @@ export const content: ContentSource = {
 
   statusStrip: [
     {
-      label: { de: "Jetzt", en: "Now" },
+      label: { de: "Seit 01.2027", en: "Since 01.2027" },
       text: {
-        de: "Werkstudent WordPress & Webentwicklung bei Designery Health",
-        en: "Working student, WordPress & web development at Designery Health",
+        de: "Product Engineer & IT Support bei Designery Health",
+        en: "Product Engineer & IT Support at Designery Health",
+      },
+      current: true,
+    },
+    {
+      label: { de: "Davor", en: "Before" },
+      text: {
+        de: "Werkstudent WordPress & Webentwicklung",
+        en: "Working student, WordPress & web development",
       },
     },
     {
-      label: { de: "Bald", en: "Soon" },
-      text: { de: "Abschluss Informatik an der IU", en: "Graduating in computer science at IU" },
-    },
-    {
-      label: { de: "Ab 01.2027", en: "From 01.2027" },
-      text: { de: "Product Engineer & IT Support", en: "Product Engineer & IT Support" },
+      label: { de: "Studium", en: "Studies" },
+      text: { de: "Informatik an der IU", en: "Computer science at IU" },
     },
   ],
 

@@ -15,6 +15,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { SPIN_FRICTION, stepInertia } from "./inertia";
+import { orbIntro } from "./intro";
 import { createLayers, OrbScene, type DotLayer, type Layers, type LineLayer } from "./scene";
 import { buildKeys, ORB_STATES, stateAt, type OrbKey, type OrbState } from "./states";
 
@@ -306,9 +307,9 @@ export function OrbCanvas({ onReady, reduced }: { onReady?: () => void; reduced:
           state: cur,
           yaw,
           tilt,
-          intro: 1,
-          ring: 1,
-          flash: 0,
+          intro: reduced ? 1 : orbIntro.intro,
+          ring: reduced ? 1 : orbIntro.ring,
+          flash: reduced ? 0 : orbIntro.flash,
           pointer: interactive ? pointer : null,
         },
         layers,
