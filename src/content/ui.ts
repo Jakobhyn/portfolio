@@ -24,6 +24,7 @@ interface UiText {
   privacy: string;
   backHome: string;
   footerNote: string;
+  hero: { eyebrow: string; primary: string; secondary: string; statusLabel: string };
   legal: {
     imprint: { title: string; address: string; body: string };
     privacy: { title: string; body: string };
@@ -49,6 +50,12 @@ export const ui: Record<Locale, UiText> = {
     privacy: "Datenschutz",
     backHome: "Zur Startseite",
     footerNote: "Gebaut mit Next.js, gehostet auf Vercel.",
+    hero: {
+      eyebrow: "Informatik · Product Engineering & IT",
+      primary: "Werdegang ansehen",
+      secondary: "So arbeite ich",
+      statusLabel: "Aktueller Stand",
+    },
     legal: {
       imprint: {
         title: "Impressum",
@@ -79,6 +86,12 @@ export const ui: Record<Locale, UiText> = {
     privacy: "Privacy",
     backHome: "Back to home",
     footerNote: "Built with Next.js, hosted on Vercel.",
+    hero: {
+      eyebrow: "Computer science · Product Engineering & IT",
+      primary: "View my journey",
+      secondary: "How I work",
+      statusLabel: "Status",
+    },
     legal: {
       imprint: {
         title: "Imprint",

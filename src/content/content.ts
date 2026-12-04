@@ -25,8 +25,8 @@ export const content: ContentSource = {
     line1: { de: "Ich baue Wirkung.", en: "I build impact." },
     line2: { de: "Nicht nur Wünsche.", en: "Not just wishes." },
     lead: {
-      de: "Ich frage zuerst, was danach anders sein soll – und baue dann genau das: schnell, sorgfältig und zuverlässig im Betrieb.",
-      en: "I start by asking what should be different afterwards – then I build exactly that: fast, carefully, and reliable in day-to-day use.",
+      de: "Ich finde heraus, was nach einem Projekt anders sein soll, lasse die erste Version schnell entstehen und arbeite sie aus, bis Menschen sie gern benutzen.",
+      en: "I find out what should be different after a project, get a first version built quickly, and refine it until people enjoy using it.",
     },
   },
 

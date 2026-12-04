@@ -1,15 +1,14 @@
-import { getContent } from "../content/select";
 import type { Locale } from "../content/types";
 import { sectionIds, ui } from "../content/ui";
 import { Footer } from "../sections/Footer";
+import { Hero } from "../sections/Hero";
 import { Nav } from "../sections/Nav";
 
 /**
- * Setzt die Startseite zusammen. Die Abschnitte sind vorerst nur Rahmen mit
- * ihren Ankern; Startbereich (#4), Inhalte (#5) und Arbeitsweise (#6) folgen.
+ * Setzt die Startseite zusammen. Die Abschnitte unter dem Startbereich sind
+ * vorerst nur Rahmen mit ihren Ankern; Inhalte (#5) und Arbeitsweise (#6) folgen.
  */
 export function Home({ locale }: { locale: Locale }) {
-  const c = getContent(locale);
   const t = ui[locale];
   const sections = [
     { id: sectionIds.timeline, title: t.nav.timeline },
@@ -23,14 +22,7 @@ export function Home({ locale }: { locale: Locale }) {
     <>
       <Nav locale={locale} />
       <main>
-        <section className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-5 pt-24 md:px-8">
-          <h1 className="text-[clamp(2.75rem,8vw,6.5rem)] font-light leading-[0.95] tracking-tighter">
-            {c.headline.line1}
-            <br />
-            <span className="text-muted-2">{c.headline.line2}</span>
-          </h1>
-          <p className="mt-8 max-w-xl text-lg text-muted">{c.headline.lead}</p>
-        </section>
+        <Hero locale={locale} />
 
         {sections.map((s) => (
           <section key={s.id} id={s.id} className="scroll-mt-20 border-t border-line">

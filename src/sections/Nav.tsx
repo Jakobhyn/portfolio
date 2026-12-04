@@ -57,7 +57,7 @@ export function Nav({ locale }: { locale: Locale }) {
           <LangSwitch locale={locale} />
           <a
             href={`#${sectionIds.contact}`}
-            className="hidden rounded-full bg-ink px-4 py-2 text-sm font-medium text-bg transition-colors hover:bg-accent md:inline-block"
+            className="hidden rounded-lg bg-ink px-4 py-2 text-sm font-medium text-bg transition-colors hover:bg-accent md:inline-block"
           >
             {t.cta}
           </a>
