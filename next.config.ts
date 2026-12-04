@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
   trailingSlash: true,
+  // Zwei Root-Layouts (de/en) – die 404-Seite braucht deshalb ein eigenes Dokument.
+  experimental: { globalNotFound: true },
   turbopack: {
     rules: {
       "*.css": {
